@@ -1,86 +1,57 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Irregular Solid Volume Calculator</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-</head>
-<body>
-    <div class="container">
-        <header>
-            <h1>🧮 Irregular Solid Volume Calculator</h1>
-            <p>AI-Powered Geometry Computation Engine</p>
-        </header>
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Irregular Volume Calculator</title>
+        <link rel="stylesheet" href="styles.css">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    </head>
+    <body>
+        <div class="container">
+            <header>
+                <h1>🧮 Honeycomb Volume Calculator</h1>
+                <p>Visualize and compute a hexagonal honeycomb prism structure.</p>
+            </header>
 
-        <div class="main-content">
-            <aside class="control-panel">
-                <h2>Select Solid Type</h2>
-                <div class="button-group">
-                    <button class="solid-btn active" data-type="ellipsoid">Ellipsoid</button>
-                    <button class="solid-btn" data-type="torus">Torus</button>
-                    <button class="solid-btn" data-type="polyhedron">Polyhedron</button>
-                    <button class="solid-btn" data-type="monte-carlo">Custom Shape</button>
-                </div>
-
-                <form id="calculatorForm">
-                    <!-- Ellipsoid Form -->
-                    <div class="form-group" id="ellipsoid-form" style="display: block;">
-                        <h3>Ellipsoid Parameters</h3>
-                        <label>Semi-axis A:</label>
-                        <input type="number" id="ellipsoid-a" placeholder="3.0" min="0.1" step="0.1" value="3">
-                        <label>Semi-axis B:</label>
-                        <input type="number" id="ellipsoid-b" placeholder="4.0" min="0.1" step="0.1" value="4">
-                        <label>Semi-axis C:</label>
-                        <input type="number" id="ellipsoid-c" placeholder="5.0" min="0.1" step="0.1" value="5">
+            <div class="main-content">
+                <aside class="control-panel">
+                    <h2>Shape</h2>
+                    <div class="button-group">
+                        <button class="solid-btn active" data-type="honeycomb">Honeycomb</button>
                     </div>
 
-                    <!-- Torus Form -->
-                    <div class="form-group" id="torus-form" style="display: none;">
-                        <h3>Torus Parameters</h3>
-                        <label>Major Radius (R):</label>
-                        <input type="number" id="torus-R" placeholder="5.0" min="0.1" step="0.1" value="5">
-                        <label>Minor Radius (r):</label>
-                        <input type="number" id="torus-r" placeholder="2.0" min="0.1" step="0.1" value="2">
+                    <form id="calculatorForm">
+                        <div class="form-group active" id="honeycomb-form">
+                            <h3>Honeycomb Parameters</h3>
+                            <label>Cell Radius:</label>
+                            <input type="number" id="honeycomb-radius" placeholder="1.0" min="0.1" step="0.1" value="1">
+                            <label>Cell Height:</label>
+                            <input type="number" id="honeycomb-height" placeholder="1.5" min="0.1" step="0.1" value="1.5">
+                            <label>Columns:</label>
+                            <input type="number" id="honeycomb-cols" placeholder="5" min="1" step="1" value="5">
+                            <label>Rows:</label>
+                            <input type="number" id="honeycomb-rows" placeholder="4" min="1" step="1" value="4">
+                        </div>
+
+                        <button type="button" id="calculateBtn" class="calculate-btn">📊 Calculate Volume</button>
+                    </form>
+
+                    <div class="result-panel">
+                        <h3>Result</h3>
+                        <p id="resultText">Enter parameters and click Calculate</p>
+                        <div id="resultValue" class="result-value">—</div>
+                        <p id="calculationTime" class="calc-time"></p>
                     </div>
+                </aside>
 
-                    <!-- Polyhedron Form -->
-                    <div class="form-group" id="polyhedron-form" style="display: none;">
-                        <h3>Polyhedron Definition</h3>
-                        <label>Vertices (JSON):</label>
-                        <textarea id="poly-vertices" placeholder='[[0,0,0],[1,0,0],[0,1,0],[0,0,1]]' rows="4"></textarea>
-                        <label>Faces (JSON):</label>
-                        <textarea id="poly-faces" placeholder='[[0,1,2],[0,1,3],[0,2,3],[1,2,3]]' rows="4"></textarea>
-                    </div>
-
-                    <!-- Monte Carlo Form -->
-                    <div class="form-group" id="monte-carlo-form" style="display: none;">
-                        <h3>Monte Carlo Sampling</h3>
-                        <label>Sample Size:</label>
-                        <input type="number" id="mc-samples" placeholder="10000" min="1000" step="1000" value="10000">
-                        <label>Bounding Box (min/max):</label>
-                        <input type="text" id="mc-bounds" placeholder="[-5,-5,-5],[5,5,5]" value="[-5,-5,-5],[5,5,5]">
-                    </div>
-
-                    <button type="button" id="calculateBtn" class="calculate-btn">📊 Calculate Volume</button>
-                </form>
-
-                <div class="result-panel">
-                    <h3>Result</h3>
-                    <p id="resultText">Enter parameters and click Calculate</p>
-                    <div id="resultValue" class="result-value">—</div>
-                    <p id="calculationTime" class="calc-time"></p>
-                </div>
-            </aside>
-
-            <main class="visualization-area">
-                <div id="canvas-container"></div>
-                <div id="error-message" class="error-message" style="display: none;"></div>
-            </main>
+                <main class="visualization-area">
+                    <div id="canvas-container"></div>
+                    <div id="error-message" class="error-message" style="display: none;"></div>
+                </main>
+            </div>
         </div>
-    </div>
 
-    <script src="calculator.js"></script>
-</body>
-</html>
+        <script src="calculator.js"></script>
+    </body>
+    </html>
