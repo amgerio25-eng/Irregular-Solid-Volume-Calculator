@@ -55,36 +55,40 @@ function onWindowResize() {
 }
 
 function createGeometry(type, params) {
-    // Clear previous mesh
+    // Clear previous mesh/group
     if (mesh) scene.remove(mesh);
     
-    let geometry;
-    
-    switch(type) {
-        case 'ellipsoid':
-            geometry = new THREE.SphereGeometry(1, 32, 32);
-            geometry.scale(params.a || 3, params.b || 4, params.c || 5);
-            break;
-            
-        case 'torus':
-            geometry = new THREE.TorusGeometry(params.R || 5, params.r || 2, 16, 32);
-            break;
-            
-        case 'polyhedron':
-            geometry = new THREE.BufferGeometry();
-            if (params.vertices && params.faces) {
-                const vertices = new Float32Array(params.vertices.flat());
-                const indices = params.faces.flat();
-                geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
-                geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(indices), 1));
-                geometry.computeVertexNormals();
+    if (type === 'honeycomb') {
+        const group = new THREE.Group();
+        const cellGeometry = new THREE.CylinderGeometry(params.radius, params.radius, params.height, 6);
+        const material = new THREE.MeshPhongMaterial({
+            color: 0xffc759,
+            emissive: 0x402600,
+            shininess: 80,
+            flatShading: true
+        });
+        
+        const colSpacing = params.radius * 1.75;
+        const rowSpacing = params.radius * Math.sqrt(3);
+        
+        for (let row = 0; row < params.rows; row++) {
+            for (let col = 0; col < params.cols; col++) {
+                const cell = new THREE.Mesh(cellGeometry, material);
+                const xOffset = (col - (params.cols - 1) / 2) * colSpacing;
+                const yOffset = (row - (params.rows - 1) / 2) * rowSpacing;
+                const x = xOffset + (row % 2 === 0 ? 0 : params.radius * 0.875);
+                cell.position.set(x, yOffset, 0);
+                cell.rotation.x = Math.PI / 2;
+                group.add(cell);
             }
-            break;
-            
-        default:
-            geometry = new THREE.SphereGeometry(1, 16, 16);
+        }
+        
+        mesh = group;
+        scene.add(mesh);
+        return;
     }
     
+    const fallbackGeometry = new THREE.SphereGeometry(1, 16, 16);
     const material = new THREE.MeshPhongMaterial({
         color: 0x667eea,
         emissive: 0x111111,
@@ -92,7 +96,7 @@ function createGeometry(type, params) {
         wireframe: false
     });
     
-    mesh = new THREE.Mesh(geometry, material);
+    mesh = new THREE.Mesh(fallbackGeometry, material);
     scene.add(mesh);
 }
 
@@ -101,20 +105,8 @@ document.querySelectorAll('.solid-btn').forEach(btn => {
     btn.addEventListener('click', function() {
         document.querySelectorAll('.solid-btn').forEach(b => b.classList.remove('active'));
         this.classList.add('active');
-        
-        const type = this.dataset.type;
         document.querySelectorAll('.form-group').forEach(fg => fg.classList.remove('active'));
-        
-        const formMap = {
-            'ellipsoid': 'ellipsoid-form',
-            'torus': 'torus-form',
-            'polyhedron': 'polyhedron-form',
-            'monte-carlo': 'monte-carlo-form'
-        };
-        
-        if (formMap[type]) {
-            document.getElementById(formMap[type]).classList.add('active');
-        }
+        document.getElementById('honeycomb-form').classList.add('active');
     });
 });
 
@@ -131,41 +123,20 @@ function calculateVolume() {
         let params = {};
         
         switch(type) {
-            case 'ellipsoid':
-                const a = parseFloat(document.getElementById('ellipsoid-a').value);
-                const b = parseFloat(document.getElementById('ellipsoid-b').value);
-                const c = parseFloat(document.getElementById('ellipsoid-c').value);
+            case 'honeycomb':
+                const radius = parseFloat(document.getElementById('honeycomb-radius').value);
+                const height = parseFloat(document.getElementById('honeycomb-height').value);
+                const cols = parseInt(document.getElementById('honeycomb-cols').value, 10);
+                const rows = parseInt(document.getElementById('honeycomb-rows').value, 10);
                 
-                if (!validateInputs(a, b, c)) throw new Error('Invalid parameters');
+                if (!validateInputs(radius, height) || isNaN(cols) || isNaN(rows) || cols < 1 || rows < 1) {
+                    throw new Error('Invalid honeycomb parameters');
+                }
                 
-                volume = (4/3) * Math.PI * a * b * c;
-                params = {a, b, c};
-                break;
-                
-            case 'torus':
-                const R = parseFloat(document.getElementById('torus-R').value);
-                const r = parseFloat(document.getElementById('torus-r').value);
-                
-                if (!validateInputs(R, r) || r > R) throw new Error('Invalid torus parameters');
-                
-                volume = 2 * Math.PI * Math.PI * R * r * r;
-                params = {R, r};
-                break;
-                
-            case 'polyhedron':
-                const verticesStr = document.getElementById('poly-vertices').value;
-                const facesStr = document.getElementById('poly-faces').value;
-                
-                const vertices = JSON.parse(verticesStr);
-                const faces = JSON.parse(facesStr);
-                
-                volume = calculatePolyhedronVolume(vertices, faces);
-                params = {vertices, faces};
-                break;
-                
-            case 'monte-carlo':
-                // Simplified Monte Carlo for demo
-                volume = Math.random() * 1000;
+                const cellArea = (3 * Math.sqrt(3) / 2) * radius * radius;
+                const count = cols * rows;
+                volume = cellArea * height * count;
+                params = { radius, height, cols, rows };
                 break;
         }
         
